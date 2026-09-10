@@ -12,7 +12,36 @@
           "package_name": "id.ialima.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "672106016907-47s899jqo45rpeb9ob5dn9o4ag78b4hg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.ialima.app",
+            "certificate_hash": "8c6afb17b374bb79f152df94e9baee55db2b9e23"
+          }
+        },
+        {
+          "client_id": "672106016907-7krfaqaioaka07thtr3pev8043087apq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.ialima.app",
+            "certificate_hash": "e9342a6b8f96137a489b8ffce97d273e9c07d336"
+          }
+        },
+        {
+          "client_id": "672106016907-ab2hgv88pn39qkjk81tjj013a9290r0d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.ialima.app",
+            "certificate_hash": "b96cc2e973f5318b5d48f2ce682ff9d51df306cc"
+          }
+        },
+        {
+          "client_id": "672106016907-642hs8il3s2trf9bjjjkhmnra7igobf8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDP5r6O-bHliwoIS9mZXXhXvOoCu4CUA50"
@@ -20,7 +49,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "672106016907-642hs8il3s2trf9bjjjkhmnra7igobf8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

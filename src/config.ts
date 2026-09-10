@@ -18,6 +18,11 @@ const HOSTS: Record<Env, string> = {
 const HOST = HOSTS[ENV];
 export const API_BASE = `${HOST}/wp-json/mobile/v1`;
 
+// Google Cloud Console -> OAuth consent screen -> Web application client ID.
+// Must match wp-config.php's GOOGLE_CLIENT_ID exactly — the backend checks
+// this same value as the verified id_token's `aud`.
+export const GOOGLE_WEB_CLIENT_ID = '672106016907-642hs8il3s2trf9bjjjkhmnra7igobf8.apps.googleusercontent.com';
+
 // --- Live Link tunnel auth (only used when ENV === 'livelink') --------------
 // The Live Link tunnel password-protects every request with HTTP Basic auth.
 // These are throwaway dev credentials shown in the Local app; they change each

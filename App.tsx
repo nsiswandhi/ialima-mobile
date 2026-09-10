@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Image, Linking, Modal, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
@@ -6,7 +6,7 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
-import { API_BASE } from './src/config';
+import { API_BASE, GOOGLE_WEB_CLIENT_ID } from './src/config';
 import { colors, fonts } from './src/theme';
 import Header, { DrawerProfile, NavTarget } from './src/Header';
 import VerifiedBadge from './src/VerifiedBadge';
@@ -15,6 +15,8 @@ import DeleteAccountScreen from './src/DeleteAccountScreen';
 import ProfileScreen from './src/ProfileScreen';
 import SignUpScreen from './src/SignUpScreen';
 import ForgotPasswordScreen from './src/ForgotPasswordScreen';
+import GoogleCompleteScreen from './src/GoogleCompleteScreen';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import PostLoginSplashScreen from './src/PostLoginSplashScreen';
 import MemberDetailScreen from './src/MemberDetailScreen';
 import MarketplaceScreen from './src/MarketplaceScreen';
@@ -41,7 +43,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
 import BootScreen from './src/BootScreen';
-import { trackScreen, trackFormResult, recordError, identifyUser, clearUser } from './src/analytics';
+import { trackScreen, trackEvent, trackFormResult, recordError, identifyUser, clearUser } from './src/analytics';
 import { resetMyRegistrations } from './src/events/registrationsCache';
 
 const SPLASH_SEEN_KEY = 'ia5_post_login_splash_seen';
@@ -61,9 +63,24 @@ const USER_KEY = 'ia5_auth_user';
 // avoids a blank-white flash between the native splash and the JS boot screen.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// webClientId (not an Android client id) is what makes GoogleSignin.signIn()
+// return an idToken whose audience the backend's tokeninfo check can verify.
+GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+
 // Placeholder store IDs — swap in the real ones once the app is published.
 const APPLE_APP_ID = 'REPLACE_WITH_APPLE_APP_ID';
 const ANDROID_PACKAGE = 'id.ialima.app';
+
+// Firebase Analytics custom events fired on entering these bottom-tab
+// screens, for Firebase In-App Messaging campaigns to trigger on.
+const TAB_VIEW_EVENTS: Record<string, string> = {
+  dashboard: 'dashboard_view',
+  directory: 'alumni_directory_view',
+  marketplace: 'brands_view',
+  event: 'events_view',
+  article: 'articles_view',
+  community: 'communities_view',
+};
 
 // Controls how a push notification is presented while the app is foregrounded.
 Notifications.setNotificationHandler({
@@ -194,7 +211,10 @@ function AppInner() {
   const [showPassword, setShowPassword] = useState(false);
 
   // Which auth screen shows when logged out.
-  const [authView, setAuthView] = useState<'login' | 'signup' | 'forgot'>('login');
+  const [authView, setAuthView] = useState<'login' | 'signup' | 'forgot' | 'google-complete'>('login');
+  // Set when google-login returns needs_registration — holds what
+  // GoogleCompleteScreen needs (the id_token to resubmit + display fields).
+  const [googlePending, setGooglePending] = useState<{ idToken: string; email: string; name: string } | null>(null);
 
   // Which authenticated tab is showing. Login lands on the Dashboard. The
   // browse tabs (directory/community/marketplace/event/article) live in the
@@ -205,7 +225,43 @@ function AppInner() {
     | 'chat' | 'notifications' | 'broadcast'
     | 'about' | 'privacy' | 'terms' | 'delete-account';
   const [tab, setTab] = useState<Tab>('dashboard');
-  useEffect(() => { trackScreen(tab); }, [tab]);
+  useEffect(() => {
+    trackScreen(tab);
+    // Dedicated custom events for the six browse tabs, on top of the
+    // automatic screen_view trackScreen() above — Firebase In-App Messaging
+    // campaigns trigger on named custom events, one campaign per event name.
+    const viewEvent = TAB_VIEW_EVENTS[tab];
+    if (viewEvent) trackEvent(viewEvent);
+  }, [tab]);
+  // Routes `limacircle://<target>` deep links (e.g. a Firebase In-App
+  // Messaging button action) to the same NavTarget destinations the burger
+  // menu already supports — see handleNavigate() below. FIAM only displays
+  // while the app is already open/foregrounded, so the cold-start
+  // (Linking.getInitialURL) case doesn't apply here.
+  useEffect(() => {
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      const target = url.replace(/^[a-z]+:\/\//, '');
+      if (target) handleNavigate(target as NavTarget);
+    });
+    return () => sub.remove();
+  }, []);
+  // Set true by a fresh (phone/password form) login only — never on a
+  // restored session — and consumed below the first time Dashboard is
+  // actually visible post-login.
+  const justLoggedInRef = useRef(false);
+  // Deliberately no dependency array: `tab`'s initial state is already
+  // 'dashboard', so handleLogin's setTab('dashboard') is a same-value no-op
+  // that a [tab]-only effect would never re-fire on (the common repeat-login
+  // case). Running after every render instead, guarded by the ref, catches
+  // the moment splashSeen flips true (first-time users see the post-login
+  // splash carousel before Dashboard renders) or, for returning users,
+  // simply the next render after login.
+  useEffect(() => {
+    if (justLoggedInRef.current && tab === 'dashboard' && splashSeen) {
+      justLoggedInRef.current = false;
+      trackEvent('post_login_dashboard_view');
+    }
+  });
   // A brand id to deep-link into on the Marketplace tab (e.g. from the Dashboard).
   const [marketplaceBrandId, setMarketplaceBrandId] = useState<number | null>(null);
   // A community id to deep-link into on the Komunitas tab (e.g. from the Dashboard).
@@ -222,6 +278,7 @@ function AppInner() {
     else if (type === 'community') { setCommunityDeepLinkId(id); setTab('community'); }
     else if (type === 'event') { setEventDeepLinkId(id); setTab('event'); }
     else if (type === 'marketplace') { setMarketplaceBrandId(id); setTab('marketplace'); }
+    else if (type === 'member') { setSelectedMemberId(id); setTab('directory'); }
   }
   // The chat thread to open when the 'chat' tab is showing (set by tapping a
   // thread in the inbox, or by MemberDetailScreen's "Kirim Pesan" button).
@@ -253,6 +310,21 @@ function AppInner() {
   // When a directory card is tapped, show that member's detail screen.
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
 
+  // Shared success tail for every way of obtaining a session (phone/password
+  // login, Google login, Google signup completion) — same persisted-session
+  // contract the restore effect above reads back on next launch.
+  function applySession(newToken: string, newUser: User) {
+    setToken(newToken);
+    setUser(newUser);
+    SecureStore.setItemAsync(TOKEN_KEY, newToken).catch(() => {});
+    SecureStore.setItemAsync(USER_KEY, JSON.stringify(newUser)).catch(() => {});
+    setTab('dashboard');
+    justLoggedInRef.current = true;
+    identifyUser(newUser.id);
+    // Directory prefetch happens via the token-keyed effect below — covers
+    // this fresh-login case and a restored session identically.
+  }
+
   // Call POST /login, store the token, then load the directory.
   async function handleLogin() {
     setError(null);
@@ -268,14 +340,8 @@ function AppInner() {
         // WordPress returns { code, message } on error.
         throw new Error(data?.message || 'Login failed');
       }
-      setToken(data.token);
-      setUser(data.user);
-      SecureStore.setItemAsync(TOKEN_KEY, data.token).catch(() => {});
-      SecureStore.setItemAsync(USER_KEY, JSON.stringify(data.user)).catch(() => {});
-      setTab('dashboard');
+      applySession(data.token, data.user);
       trackFormResult('login', true);
-      identifyUser(data.user.id);
-      await loadMembers('', data.token); // prefetch the directory for the Directory tab
     } catch (e: any) {
       setError(e.message);
       trackFormResult('login', false, e.message);
@@ -285,10 +351,48 @@ function AppInner() {
     }
   }
 
-  // Call GET /members (auth-gated) with an optional name search. On the initial
-  // post-login load the token isn't in state yet, so it can be passed explicitly.
-  async function loadMembers(q: string, authToken?: string) {
-    const t = authToken ?? token;
+  // Google Sign-In: get a verified id_token from the native picker, then let
+  // the backend decide whether it matches an existing account (log straight
+  // in) or is brand-new (show the phone/angkatan completion screen).
+  async function handleGoogleSignIn() {
+    setError(null);
+    setLoading(true);
+    try {
+      await GoogleSignin.hasPlayServices();
+      const response = await GoogleSignin.signIn();
+      if (response.type !== 'success') return; // user cancelled — not an error
+
+      const idToken = response.data.idToken;
+      if (!idToken) throw new Error('Google sign-in did not return an ID token.');
+
+      const res = await fetch(`${API_BASE}/google-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ id_token: idToken }).toString(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.message || 'Google sign-in failed');
+
+      if (data.needs_registration) {
+        setGooglePending({ idToken, email: data.email, name: data.name });
+        setAuthView('google-complete');
+        return;
+      }
+
+      applySession(data.token, data.user);
+      trackFormResult('google_login', true);
+    } catch (e: any) {
+      const message = e?.message || 'Google sign-in failed';
+      setError(message);
+      trackFormResult('google_login', false, message);
+      recordError(e, { form: 'google_login' });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Call GET /members (auth-gated) with an optional name search.
+  async function loadMembers(q: string) {
     setError(null);
     setLoading(true);
     try {
@@ -296,7 +400,7 @@ function AppInner() {
       if (filterAngkatan) params.set('angkatan', filterAngkatan);
       if (filterKomunitasId) params.set('komunitas_id', String(filterKomunitasId));
       const url = `${API_BASE}/members?${params.toString()}`;
-      const res = await fetch(url, t ? { headers: { 'X-IA5-Token': t } } : undefined);
+      const res = await fetch(url, token ? { headers: { 'X-IA5-Token': token } } : undefined);
       const data = await res.json();
       if (!res.ok) throw new Error(data?.message || 'Could not load members');
       setMembers(data.data || []);
@@ -341,13 +445,17 @@ function AppInner() {
     setFilterOpen(false);
   }
 
-  // Re-runs the directory search whenever the filter selection changes (state
-  // updates from applyMemberFilter aren't visible to a loadMembers() call made
-  // in the same tick, so this effect is the reliable trigger instead).
+  // Loads the directory once a session becomes active (fresh login OR a
+  // restored session on app relaunch — the persisted-session effect above
+  // only restores `token`/`user`, so without this the Directory tab stayed
+  // empty until a manual pull-to-refresh) and re-runs it whenever the filter
+  // selection changes (state updates from applyMemberFilter aren't visible
+  // to a loadMembers() call made in the same tick, so this effect is the
+  // reliable trigger instead).
   useEffect(() => {
     if (!token) return;
     loadMembers(search);
-  }, [filterAngkatan, filterKomunitasId]);
+  }, [token, filterAngkatan, filterKomunitasId]);
 
   // Feeds the burger drawer's profile card (avatar/angkatan/city/roles) — the
   // same /member/{id} shape ProfileScreen already fetches for itself.
@@ -559,6 +667,19 @@ function AppInner() {
     return <ForgotPasswordScreen onBackToLogin={() => setAuthView('login')} />;
   }
 
+  // ---------- GOOGLE SIGN-UP COMPLETION SCREEN ----------
+  if (!token && authView === 'google-complete' && googlePending) {
+    return (
+      <GoogleCompleteScreen
+        email={googlePending.email}
+        name={googlePending.name}
+        idToken={googlePending.idToken}
+        onSuccess={(newToken, newUser) => applySession(newToken, newUser)}
+        onBackToLogin={() => { setGooglePending(null); setAuthView('login'); }}
+      />
+    );
+  }
+
   // ---------- LOGIN SCREEN ----------
   if (!token) {
     return (
@@ -604,6 +725,21 @@ function AppInner() {
             disabled={loading}
           >
             <Text style={styles.buttonText}>{loading ? 'Signing in…' : 'Sign In'}</Text>
+          </Pressable>
+
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [styles.googleButton, pressed && styles.buttonPressed]}
+            onPress={handleGoogleSignIn}
+            disabled={loading}
+          >
+            <Ionicons name="logo-google" size={18} color={colors.primary} />
+            <Text style={styles.googleButtonText}>Continue with Google</Text>
           </Pressable>
 
           {error && <Text style={styles.error}>{error}</Text>}
@@ -1086,6 +1222,14 @@ const styles = StyleSheet.create({
   },
   buttonPressed: { backgroundColor: colors.primaryDark },
   buttonText: { color: colors.white, fontFamily: fonts.headingSemi, fontSize: 16 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18, marginBottom: 4, gap: 10 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  dividerText: { color: colors.muted, fontFamily: fonts.body, fontSize: 12 },
+  googleButton: {
+    flexDirection: 'row', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
+    borderRadius: 12, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', gap: 10,
+  },
+  googleButtonText: { color: colors.heading, fontFamily: fonts.bodySemi, fontSize: 15 },
   error: { color: colors.danger, textAlign: 'center', marginTop: 14, fontFamily: fonts.bodyMedium },
   signupLink: { alignItems: 'center', marginTop: 22 },
   signupLinkText: { color: colors.primary, fontFamily: fonts.bodyMedium, fontSize: 14 },

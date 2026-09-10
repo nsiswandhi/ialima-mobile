@@ -11,6 +11,8 @@
     "@react-native-firebase/analytics": "^25.1.0",
     "@react-native-firebase/app": "^25.1.0",
     "@react-native-firebase/crashlytics": "^25.1.0",
+    "@react-native-firebase/in-app-messaging": "^25.1.0",
+    "@react-native-google-signin/google-signin": "^16.1.4",
     "expo": "^54.0.35",
     "expo-calendar": "~15.0.8",
     "expo-clipboard": "~8.0.8",
