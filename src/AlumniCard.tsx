@@ -31,7 +31,7 @@ export default function AlumniCard({
             <Text style={styles.letter}>{member.name?.charAt(0) || '?'}</Text>
           </View>
         )}
-        {member.is_member && <VerifiedBadge />}
+        {member.is_member && <VerifiedBadge size={24} />}
       </View>
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={1}>{member.name}</Text>

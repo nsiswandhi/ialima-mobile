@@ -94,7 +94,7 @@ export default function ProfileView({ data, showCareer = true }: { data: Profile
               <Text style={styles.avatarLetter}>{initial}</Text>
             </View>
           )}
-          {data.is_member && <VerifiedBadge />}
+          {data.is_member && <VerifiedBadge size={36} inset={-4} />}
         </View>
         <Text style={styles.name}>{data.name}</Text>
         <View style={styles.badgeRow}>
