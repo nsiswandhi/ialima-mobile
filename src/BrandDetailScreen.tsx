@@ -14,6 +14,7 @@ import {
 import StarRating from './reviews/StarRating';
 import ReviewSection from './reviews/ReviewSection';
 import { promptReport } from './report/promptReport';
+import VerifiedBadge from './VerifiedBadge';
 
 type Props = {
   brandId: number;
@@ -32,6 +33,7 @@ type OwnerProfile = {
   avatar: { thumbnail: string } | null;
   angkatan?: string;
   roles?: string[];
+  is_member?: boolean;
 };
 
 const DAY_LABELS: [keyof Place['operating_hours'], string][] = [
@@ -77,7 +79,7 @@ export default function BrandDetailScreen({ brandId, token, viewerId, onBack, on
       .then((r) => (r.ok ? r.json() : null))
       .then((m) => {
         if (alive && m) {
-          setOwner({ name: m.name, avatar: m.avatar, angkatan: m.angkatan, roles: m.roles });
+          setOwner({ name: m.name, avatar: m.avatar, angkatan: m.angkatan, roles: m.roles, is_member: m.is_member });
         }
       })
       .catch(() => {});
@@ -246,18 +248,43 @@ export default function BrandDetailScreen({ brandId, token, viewerId, onBack, on
 
           <ReviewSection token={token} objectType="marketplace" objectId={brandId} />
 
-          {/* Owner block */}
-          {owner && (
+          {/* Owner block. Unclaimed brands (admin-listed, no linked account —
+              is_claimed is false and owner_id is null) show the plain-text
+              alumni credit only: no avatar/roles/verified badge, since none
+              of that exists for a person with no app account. */}
+          {brand.is_claimed === false ? (
             <View style={styles.ownerCard}>
               <Text style={styles.ownerLabel}>Pemilik Brand</Text>
               <View style={styles.ownerRow}>
-                {owner.avatar?.thumbnail ? (
-                  <Image source={{ uri: owner.avatar.thumbnail }} style={styles.ownerAvatar} />
-                ) : (
-                  <View style={[styles.ownerAvatar, styles.ownerAvatarFallback]}>
-                    <Text style={styles.ownerAvatarLetter}>{owner.name.charAt(0)}</Text>
-                  </View>
-                )}
+                <View style={[styles.ownerAvatar, styles.ownerAvatarFallback]}>
+                  <Text style={styles.ownerAvatarLetter}>{brand.owner_name.charAt(0)}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.ownerName}>{brand.owner_name}</Text>
+                  {!!brand.owner_angkatan && (
+                    <View style={styles.ownerBadges}>
+                      <View style={styles.ownerBadge}>
+                        <Text style={styles.ownerBadgeText}>Angkatan {brand.owner_angkatan}</Text>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              </View>
+            </View>
+          ) : owner ? (
+            <View style={styles.ownerCard}>
+              <Text style={styles.ownerLabel}>Pemilik Brand</Text>
+              <View style={styles.ownerRow}>
+                <View style={{ position: 'relative' }}>
+                  {owner.avatar?.thumbnail ? (
+                    <Image source={{ uri: owner.avatar.thumbnail }} style={styles.ownerAvatar} />
+                  ) : (
+                    <View style={[styles.ownerAvatar, styles.ownerAvatarFallback]}>
+                      <Text style={styles.ownerAvatarLetter}>{owner.name.charAt(0)}</Text>
+                    </View>
+                  )}
+                  {owner.is_member && <VerifiedBadge />}
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.ownerName}>{owner.name}</Text>
                   <View style={styles.ownerBadges}>
@@ -275,7 +302,7 @@ export default function BrandDetailScreen({ brandId, token, viewerId, onBack, on
                 </View>
               </View>
             </View>
-          )}
+          ) : null}
 
           <Pressable
             onPress={() => brand && promptReport(token, 'listing', brand.id)}

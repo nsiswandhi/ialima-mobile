@@ -52,7 +52,9 @@ export type BrandSummary = {
   city: string;
   logo: Img;
   has_location: boolean;
-  owner_id: number;
+  owner_id: number | null; // null when is_claimed is false (admin-listed, no linked account)
+  owner_angkatan?: string;
+  is_claimed?: boolean;
   is_featured?: boolean;
   product_count?: number;
   rating_average?: number | null;
@@ -70,8 +72,10 @@ export type BrandDetail = {
   whatsapp_number: string;
   logo: Img;
   cover: Img;
-  owner_id: number;
+  owner_id: number | null; // null when is_claimed is false (admin-listed, no linked account)
   owner_name: string;
+  owner_angkatan?: string;
+  is_claimed?: boolean;
   created_at: string;
   view_count: number;
   links?: BrandLink[];

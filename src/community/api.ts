@@ -29,7 +29,9 @@ export type CommunitySummary = {
   introduction: string;
   member_count: number;
   view_count: number;
-  owner_id: number;
+  owner_id: number | null; // null when is_claimed is false (admin-listed, no linked account)
+  owner_angkatan?: string;
+  is_claimed?: boolean;
   approval_status: ApprovalStatus;
   rating_average: number | null;
   rating_count: number;
@@ -52,8 +54,10 @@ export type CommunityDetail = {
   cara_bergabung: Block[];
   kegiatan_rutin: ActivityRow[];
   image_gallery: GalleryImage[];
-  owner_id: number;
+  owner_id: number | null; // null when is_claimed is false (admin-listed, no linked account)
   owner_name: string;
+  owner_angkatan?: string;
+  is_claimed?: boolean;
   created_at: string;
   view_count: number;
   member_count: number;
