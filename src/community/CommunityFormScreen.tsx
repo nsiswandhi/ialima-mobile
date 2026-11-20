@@ -22,7 +22,8 @@ type Props = {
   token: string;
   communityId?: number | null; // null/undefined = create
   onBack: () => void;
-  onSaved: (id: number) => void;
+  // approved: false while the community still awaits Pengurus IA Lima approval.
+  onSaved: (id: number, approved: boolean) => void;
   onLogout: () => void;
   profile?: DrawerProfile;
   onNavigate?: (target: NavTarget) => void;
@@ -217,7 +218,7 @@ export default function CommunityFormScreen({ token, communityId, onBack, onSave
       const saved = editing
         ? await commApi.update(token, communityId!, fields)
         : await commApi.create(token, fields);
-      onSaved(saved.id);
+      onSaved(saved.id, saved.approval_status === 'approved');
     } catch (e: any) {
       setError(e.message);
     } finally {

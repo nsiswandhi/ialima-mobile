@@ -120,12 +120,16 @@ export default function MyKomunitasScreen({ token, onBack, onLogout, isIALima, p
         token={token}
         communityId={nav.kind === 'edit' ? nav.id : undefined}
         onBack={() => setNav(null)}
-        onSaved={() => {
+        onSaved={(_id, approved) => {
           const wasCreate = nav?.kind === 'create';
           setNav(null);
           setRefresh((k) => k + 1);
           if (wasCreate) {
-            setNotice('Komunitas berhasil dibuat. Menunggu persetujuan Pengurus IA Lima sebelum tampil publik.');
+            setNotice(
+              approved
+                ? 'Komunitas berhasil dibuat dan sudah tampil publik.'
+                : 'Komunitas berhasil dibuat. Menunggu persetujuan Pengurus IA Lima sebelum tampil publik.',
+            );
           }
         }}
         onLogout={onLogout}

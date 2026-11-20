@@ -107,14 +107,16 @@ export default function CommunityScreen({ token, canManage, onLogout, initialCom
         token={token}
         communityId={editId}
         onBack={() => setView(editId ? 'detail' : 'list')}
-        onSaved={() => {
+        onSaved={(_id, approved) => {
           const wasCreate = editId == null;
           setEditId(null);
           setView('list');
           setNotice(
-            wasCreate
-              ? 'Komunitas berhasil dibuat. Menunggu persetujuan Pengurus IA Lima sebelum tampil publik.'
-              : 'Perubahan komunitas berhasil disimpan.',
+            !wasCreate
+              ? 'Perubahan komunitas berhasil disimpan.'
+              : approved
+                ? 'Komunitas berhasil dibuat dan sudah tampil publik.'
+                : 'Komunitas berhasil dibuat. Menunggu persetujuan Pengurus IA Lima sebelum tampil publik.',
           );
         }}
         onLogout={onLogout}
