@@ -43,6 +43,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
 import BootScreen from './src/BootScreen';
+import ReportSheetHost from './src/report/ReportSheetHost';
 import { trackScreen, trackEvent, trackFormResult, recordError, identifyUser, clearUser } from './src/analytics';
 import { resetMyRegistrations } from './src/events/registrationsCache';
 
@@ -1183,6 +1184,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AppInner />
+      <ReportSheetHost />
     </SafeAreaProvider>
   );
 }
