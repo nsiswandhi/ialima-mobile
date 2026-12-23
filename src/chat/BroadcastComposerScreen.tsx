@@ -9,6 +9,7 @@ import Header, { DrawerProfile, NavTarget } from '../Header';
 import { colors, fonts } from '../theme';
 import { chatApi, BroadcastScope } from './api';
 import { commApi, CommunitySummary } from '../community/api';
+import { confirmAction } from '../confirmAction';
 
 type Props = {
   token: string;
@@ -62,6 +63,16 @@ export default function BroadcastComposerScreen({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  function confirmSend() {
+    if (!selected || !title.trim() || !body.trim()) return;
+    confirmAction(
+      'Kirim pengumuman?',
+      `"${title.trim()}" akan dikirim ke ${selected.label}.`,
+      'Kirim',
+      send,
+    );
+  }
 
   async function send() {
     if (!selected || !title.trim() || !body.trim()) return;
@@ -125,7 +136,7 @@ export default function BroadcastComposerScreen({
 
             <Pressable
               style={({ pressed }) => [styles.sendBtn, pressed && styles.sendBtnPressed]}
-              onPress={send}
+              onPress={confirmSend}
               disabled={sending || !selected || !title.trim() || !body.trim()}
             >
               {sending ? <ActivityIndicator color={colors.white} /> : <Text style={styles.sendBtnText}>Kirim</Text>}

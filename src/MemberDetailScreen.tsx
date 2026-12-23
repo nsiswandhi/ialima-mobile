@@ -20,6 +20,7 @@ import AppointKomunitasSheet from './community/AppointKomunitasSheet';
 import { useAndroidBack } from './useAndroidBack';
 import { chatApi, ChatThread } from './chat/api';
 import { trackEvent } from './analytics';
+import { confirmAction } from './confirmAction';
 
 const CARD_W = 156;
 
@@ -215,7 +216,12 @@ export default function MemberDetailScreen({ memberId, token, viewer, onBack, on
   }
 
   const doVerify = () =>
-    act('/verify-member', () => `${data?.name || 'Alumni'} is now a Member.`);
+    confirmAction(
+      'Verifikasi anggota?',
+      `${data?.name || 'Alumni ini'} akan menjadi Member terverifikasi.`,
+      'Verifikasi',
+      () => act('/verify-member', () => `${data?.name || 'Alumni'} is now a Member.`),
+    );
 
   async function toggleKnow() {
     setActing(true);
@@ -253,13 +259,19 @@ export default function MemberDetailScreen({ memberId, token, viewer, onBack, on
   }
 
   const doAppointAngkatan = () =>
-    act(
-      '/appoint-pengurus-angkatan',
-      (d) => `${data?.name || 'Alumni'} is now Pengurus Angkatan ${d.angkatan}.`,
-      () => {
-        setIsMember(true);
-        setIsPengurusAngkatan(true);
-      },
+    confirmAction(
+      'Jadikan Pengurus Angkatan?',
+      `${data?.name || 'Alumni ini'} akan menjadi Pengurus Angkatan ${angkatan}.`,
+      'Jadikan',
+      () =>
+        act(
+          '/appoint-pengurus-angkatan',
+          (d) => `${data?.name || 'Alumni'} is now Pengurus Angkatan ${d.angkatan}.`,
+          () => {
+            setIsMember(true);
+            setIsPengurusAngkatan(true);
+          },
+        ),
     );
 
   if (openBrandId != null) {
