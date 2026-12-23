@@ -90,7 +90,7 @@ export default function Header({ title, onBack, onLogout, profile, onNavigate, u
             <Text style={styles.backArrow}>‹</Text>
           </Pressable>
         )}
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {title}
         </Text>
         {!!onNavigate && (
@@ -249,13 +249,15 @@ export default function Header({ title, onBack, onLogout, profile, onNavigate, u
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end',
-    paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14,
+    // Left padding reserves the logo's footprint (left 14 + width 78, plus its
+    // tap area) so a long title can't push the back button underneath it.
+    paddingLeft: 104, paddingRight: 16, paddingTop: 14, paddingBottom: 14,
     backgroundColor: colors.primary, overflow: 'visible', zIndex: 10,
   },
   headerLogo: { position: 'absolute', left: 14, top: 8, width: 78, height: 78, zIndex: 11 },
   headerLogoImg: { width: '100%', height: '100%' },
 
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1, maxWidth: '82%' },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
   backBtn: { paddingRight: 2 },
   backArrow: { color: colors.white, fontSize: 30, lineHeight: 30, fontFamily: fonts.heading },
   title: { fontFamily: fonts.heading, fontSize: 18, color: colors.white, flexShrink: 1 },
