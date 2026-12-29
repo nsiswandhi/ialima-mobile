@@ -90,7 +90,7 @@ export default function Header({ title, onBack, onLogout, profile, onNavigate, u
             <Text style={styles.backArrow}>‹</Text>
           </Pressable>
         )}
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">
           {title}
         </Text>
         {!!onNavigate && (
