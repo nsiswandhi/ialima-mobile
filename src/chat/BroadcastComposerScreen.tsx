@@ -120,7 +120,7 @@ export default function BroadcastComposerScreen({
             </View>
 
             <Text style={styles.label}>Judul</Text>
-            <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="Judul pengumuman" />
+            <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="Judul pengumuman" placeholderTextColor={colors.muted} />
 
             <Text style={styles.label}>Isi</Text>
             <TextInput
@@ -128,6 +128,7 @@ export default function BroadcastComposerScreen({
               value={body}
               onChangeText={setBody}
               placeholder="Isi pengumuman"
+              placeholderTextColor={colors.muted}
               multiline
             />
 
@@ -135,7 +136,11 @@ export default function BroadcastComposerScreen({
             {!!error && <Text style={styles.error}>{error}</Text>}
 
             <Pressable
-              style={({ pressed }) => [styles.sendBtn, pressed && styles.sendBtnPressed]}
+              style={({ pressed }) => [
+                styles.sendBtn,
+                pressed && styles.sendBtnPressed,
+                (!title.trim() || !body.trim()) && styles.sendBtnDisabled,
+              ]}
               onPress={confirmSend}
               disabled={sending || !selected || !title.trim() || !body.trim()}
             >
@@ -165,5 +170,6 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, textAlign: 'center', marginTop: 16, fontFamily: fonts.bodyMedium },
   sendBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
   sendBtnPressed: { backgroundColor: colors.accentDark },
+  sendBtnDisabled: { opacity: 0.45 },
   sendBtnText: { color: colors.white, fontFamily: fonts.headingSemi, fontSize: 15 },
 });

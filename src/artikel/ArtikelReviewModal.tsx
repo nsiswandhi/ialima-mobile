@@ -31,6 +31,7 @@ export default function ArtikelReviewModal({ article, onClose, onApprove, onReje
               <TextInput
                 style={styles.reasonInput}
                 placeholder="Alasan penolakan"
+                placeholderTextColor={colors.muted}
                 value={reason}
                 onChangeText={setReason}
                 multiline

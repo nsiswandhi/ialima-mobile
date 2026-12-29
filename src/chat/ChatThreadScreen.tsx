@@ -172,6 +172,7 @@ export default function ChatThreadScreen({ token, thread, onBack, onLogout, prof
             <TextInput
               style={styles.input}
               placeholder="Tulis pesan"
+              placeholderTextColor={colors.muted}
               value={draft}
               onChangeText={setDraft}
               multiline
