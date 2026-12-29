@@ -9,6 +9,7 @@ import Header, { DrawerProfile, NavTarget } from '../Header';
 import { colors, fonts } from '../theme';
 import { chatApi, BroadcastScope } from './api';
 import { commApi, CommunitySummary } from '../community/api';
+import { confirmAction } from '../confirmAction';
 
 type Props = {
   token: string;
@@ -63,6 +64,16 @@ export default function BroadcastComposerScreen({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  function confirmSend() {
+    if (!selected || !title.trim() || !body.trim()) return;
+    confirmAction(
+      'Kirim pengumuman?',
+      `"${title.trim()}" akan dikirim ke ${selected.label}.`,
+      'Kirim',
+      send,
+    );
+  }
+
   async function send() {
     if (!selected || !title.trim() || !body.trim()) return;
     setSending(true);
@@ -109,7 +120,7 @@ export default function BroadcastComposerScreen({
             </View>
 
             <Text style={styles.label}>Judul</Text>
-            <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="Judul pengumuman" />
+            <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="Judul pengumuman" placeholderTextColor={colors.muted} />
 
             <Text style={styles.label}>Isi</Text>
             <TextInput
@@ -117,6 +128,7 @@ export default function BroadcastComposerScreen({
               value={body}
               onChangeText={setBody}
               placeholder="Isi pengumuman"
+              placeholderTextColor={colors.muted}
               multiline
             />
 
@@ -124,8 +136,12 @@ export default function BroadcastComposerScreen({
             {!!error && <Text style={styles.error}>{error}</Text>}
 
             <Pressable
-              style={({ pressed }) => [styles.sendBtn, pressed && styles.sendBtnPressed]}
-              onPress={send}
+              style={({ pressed }) => [
+                styles.sendBtn,
+                pressed && styles.sendBtnPressed,
+                (!title.trim() || !body.trim()) && styles.sendBtnDisabled,
+              ]}
+              onPress={confirmSend}
               disabled={sending || !selected || !title.trim() || !body.trim()}
             >
               {sending ? <ActivityIndicator color={colors.white} /> : <Text style={styles.sendBtnText}>Kirim</Text>}
@@ -154,5 +170,6 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, textAlign: 'center', marginTop: 16, fontFamily: fonts.bodyMedium },
   sendBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
   sendBtnPressed: { backgroundColor: colors.accentDark },
+  sendBtnDisabled: { opacity: 0.45 },
   sendBtnText: { color: colors.white, fontFamily: fonts.headingSemi, fontSize: 15 },
 });

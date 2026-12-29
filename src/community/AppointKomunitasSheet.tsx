@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { colors, fonts } from '../theme';
 import { commApi, CommunitySummary } from './api';
+import { confirmAction } from '../confirmAction';
 
 type Props = {
   token: string;
@@ -40,6 +41,15 @@ export default function AppointKomunitasSheet({ token, targetId, targetName, vis
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [visible]);
+
+  function confirmAppoint(fields: { community_id?: number; name?: string; community_type?: string }, communityName: string) {
+    confirmAction(
+      'Jadikan Pengurus Komunitas?',
+      `${targetName || 'Alumni ini'} akan menjadi pengurus komunitas "${communityName}".`,
+      'Jadikan',
+      () => appoint(fields),
+    );
+  }
 
   async function appoint(fields: { community_id?: number; name?: string; community_type?: string }) {
     setSubmitting(true);
@@ -86,7 +96,7 @@ export default function AppointKomunitasSheet({ token, targetId, targetName, vis
                       key={c.id}
                       style={styles.row}
                       disabled={submitting}
-                      onPress={() => appoint({ community_id: c.id })}
+                      onPress={() => confirmAppoint({ community_id: c.id }, c.name)}
                     >
                       <Text style={styles.rowName}>{c.name}</Text>
                       <Text style={styles.rowMeta}>{c.member_count} anggota</Text>
@@ -115,7 +125,7 @@ export default function AppointKomunitasSheet({ token, targetId, targetName, vis
               <Pressable
                 style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
                 disabled={submitting || name.trim() === ''}
-                onPress={() => appoint({ name, community_type: communityType })}
+                onPress={() => confirmAppoint({ name, community_type: communityType }, name.trim())}
               >
                 <Text style={styles.primaryText}>{submitting ? 'Memproses…' : 'Buat & Angkat'}</Text>
               </Pressable>

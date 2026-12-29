@@ -43,6 +43,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
 import BootScreen from './src/BootScreen';
+import ReportSheetHost from './src/report/ReportSheetHost';
 import { trackScreen, trackEvent, trackFormResult, recordError, identifyUser, clearUser } from './src/analytics';
 import { resetMyRegistrations } from './src/events/registrationsCache';
 
@@ -1129,7 +1130,7 @@ function AppInner() {
                     <Text style={styles.badgeText}>Angkatan {item.angkatan}</Text>
                   </View>
                 )}
-                {!!item.city && <Text style={styles.metaLight}>{item.city}</Text>}
+                {!!item.city && <Text style={[styles.metaLight, styles.metaCity]} numberOfLines={1}>{item.city}</Text>}
               </View>
             </View>
             <Text style={styles.chevron}>›</Text>
@@ -1183,6 +1184,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AppInner />
+      <ReportSheetHost />
     </SafeAreaProvider>
   );
 }
@@ -1330,6 +1332,7 @@ const styles = StyleSheet.create({
   meta: { fontFamily: fonts.body, fontSize: 13, color: colors.text, marginTop: 3 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   metaLight: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  metaCity: { flexShrink: 1 },
   badge: { backgroundColor: colors.bgAlt, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 3 },
   badgeText: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.primary },
 });
